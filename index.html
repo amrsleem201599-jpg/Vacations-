@@ -493,7 +493,7 @@ async function login(){
       S.code=code;S.emp=r.employee;S.reqs=r.requests;show('employee');
     }
     msg.textContent='';
-  }catch(e){msg.textContent=NET_ERR}
+  }catch(e){msg.textContent=NET_ERR+' — السبب: '+((e&&e.message)||e)}
   finally{btn.disabled=false}
 }
 function show(which){
