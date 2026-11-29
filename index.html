@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a3532">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="الإجازات">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<title>نظام إدارة الإجازات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('leave_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})();
+</script>
+<style>
+/* الفكرة: واجهة "مكتب مشمس": كروت زجاجية، تقويم ورقي، حلقات للأرصدة، ولوحة مدير بالرسوم البيانية */
+:root{
+  color-scheme:light;
+  --bg:#eef4f3;--dot:#d3e2df;--surface:#ffffff;--surface2:#f3f8f7;--ink:#10201f;--muted:#587370;--line:#d6e3e0;
+  --accent:#0f766e;--accent-ink:#ffffff;--accent-soft:#d5eeea;--casual:#2563eb;--warm:#f59e0b;--warm2:#fb7185;
+  --pend-bg:#fef3c7;--pend-fg:#8a3f0a;--ok-bg:#dcfce7;--ok-fg:#166534;--bad-bg:#fee2e2;--bad-fg:#991b1b;
+  --c-ok:#16a34a;--c-pend:#f59e0b;--c-bad:#ef4444;
+  --info-bg:#e1f1ef;--info-fg:#0b5a54;--overlay:rgba(6,18,17,.55);
+  --hero-a:#0a3532;--hero-b:#0f6a63;--hero-ink:#eafaf7;--hero-mute:#a9d6d0;
+  --shadow:0 10px 30px -14px rgba(10,53,50,.28);
+  --font-body:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;--font-head:'Readex Pro','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0a1211;--dot:#192b29;--surface:#122120;--surface2:#183030;--ink:#e4f0ee;--muted:#93aaa6;--line:#244240;
+    --accent:#2dd4bf;--accent-ink:#04201d;--accent-soft:#0f3a36;--casual:#60a5fa;--warm:#fbbf24;--warm2:#fb7185;
+    --pend-bg:#3a2d0a;--pend-fg:#fcd34d;--ok-bg:#0f3320;--ok-fg:#86efac;--bad-bg:#3b1414;--bad-fg:#fca5a5;
+    --c-ok:#22c55e;--c-pend:#fbbf24;--c-bad:#f87171;
+    --info-bg:#0f2f2c;--info-fg:#7fe0d4;--overlay:rgba(0,0,0,.65);
+    --hero-a:#051f1d;--hero-b:#0b3f3a;--hero-ink:#e4f6f3;--hero-mute:#8dbfb8;
+    --shadow:0 10px 30px -14px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0a1211;--dot:#192b29;--surface:#122120;--surface2:#183030;--ink:#e4f0ee;--muted:#93aaa6;--line:#244240;
+  --accent:#2dd4bf;--accent-ink:#04201d;--accent-soft:#0f3a36;--casual:#60a5fa;--warm:#fbbf24;--warm2:#fb7185;
+  --pend-bg:#3a2d0a;--pend-fg:#fcd34d;--ok-bg:#0f3320;--ok-fg:#86efac;--bad-bg:#3b1414;--bad-fg:#fca5a5;
+  --c-ok:#22c55e;--c-pend:#fbbf24;--c-bad:#f87171;
+  --info-bg:#0f2f2c;--info-fg:#7fe0d4;--overlay:rgba(0,0,0,.65);
+  --hero-a:#051f1d;--hero-b:#0b3f3a;--hero-ink:#e4f6f3;--hero-mute:#8dbfb8;
+  --shadow:0 10px 30px -14px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:24px 24px;font-family:var(--font-body);color:var(--ink);line-height:1.6}
+h1,h2,h3{font-family:var(--font-head)}
+::placeholder{color:var(--muted);opacity:.8}
+
+/* الترويسة مع فقاعات متحركة */
+header{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--hero-a),var(--hero-b));color:var(--hero-ink);padding:18px max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+header::before,header::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+header::before{width:220px;height:220px;inset-inline-start:-60px;top:-110px;background:radial-gradient(circle,rgba(245,158,11,.38),transparent 70%);animation:float 9s ease-in-out infinite}
+header::after{width:260px;height:260px;inset-inline-end:22%;bottom:-150px;background:radial-gradient(circle,rgba(45,212,191,.35),transparent 70%);animation:float 11s ease-in-out infinite reverse}
+@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(14px) scale(1.08)}}
+.brand,.hright{position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;flex:none;transform:rotate(-6deg)}
+header h1{font-size:20px;line-height:1.25;margin:0;font-weight:600}
+header p{margin:2px 0 0;color:var(--hero-mute);font-size:12.5px}
+.hright{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#week{display:flex;gap:5px}
+.wd{min-width:44px;padding:5px 6px;border-radius:12px;text-align:center;font-size:11px;background:rgba(255,255,255,.1);color:var(--hero-ink);border:1px solid rgba(255,255,255,.08)}
+.wd b{display:block;font:600 15px/1.3 var(--font-head)}
+.wd.off{opacity:.45}
+.wd.today{background:#fff;color:#0a3532;opacity:1;box-shadow:0 6px 14px -6px rgba(0,0,0,.5);transform:translateY(-2px)}
+#who{font-size:13px;font-weight:600;background:rgba(255,255,255,.14);padding:7px 13px;border-radius:999px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who:empty{display:none}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);color:var(--hero-ink);padding:0;display:grid;place-items:center}
+.iconbtn:hover{background:rgba(255,255,255,.24)}
+.ico-sun{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ico-moon{display:none}:root:not([data-theme="light"]) .ico-sun{display:block}}
+:root[data-theme="dark"] .ico-moon{display:none}
+:root[data-theme="dark"] .ico-sun{display:block}
+
+/* الهيكل */
+.wrap{max-width:1120px;margin:24px auto;padding:0 18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top strong{font:600 17px var(--font-head)}
+button{border:0;border-radius:12px;padding:11px 16px;font:600 14px var(--font-body);cursor:pointer;color:inherit;transition:transform .15s,background .15s,box-shadow .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tab{background:transparent;color:var(--muted);padding:9px 20px;border-radius:10px}
+.tab.active{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 14px -8px var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 16px -10px var(--accent)}
+button.primary:hover{transform:translateY(-1px)}
+button.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+button.secondary:hover{background:var(--surface2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow);animation:rise .55s both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h2{font-size:18px;font-weight:600;margin:0 0 16px}
+h3{font-size:15px;font-weight:600;margin:0 0 4px}
+.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hidden{display:none!important}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 7px}
+input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--surface2);color:var(--ink)}
+.field{margin-bottom:13px}
+.notice{padding:12px 14px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:13px;margin-bottom:14px}
+.error{background:var(--bad-bg);color:var(--bad-fg)}
+.ok{background:var(--ok-bg);color:var(--ok-fg)}
+
+/* دخول: صفحة تقويم ورقية */
+#login{padding:0;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);overflow:hidden}
+.calpage{background:linear-gradient(180deg,var(--accent-soft),var(--surface2));display:flex;flex-direction:column;border-inline-end:2px dashed var(--line);position:relative}
+.mon{background:linear-gradient(135deg,var(--accent),var(--hero-b));color:var(--accent-ink);text-align:center;padding:26px 14px 14px;font:600 15px var(--font-head);position:relative}
+.mon::before{content:"";position:absolute;inset-inline:0;top:8px;height:8px;background:radial-gradient(circle,var(--accent-soft) 3.2px,transparent 3.7px) 0 0/26px 8px repeat-x}
+.num{font:700 92px/1 var(--font-head);text-align:center;margin:22px 0 6px;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--accent),var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent}
+.dow{text-align:center;font-size:17px;font-weight:500;color:var(--muted);padding-bottom:6px}
+.hint{margin:auto 18px 18px;font-size:12.5px;color:var(--muted);text-align:center;border-top:1px dashed var(--line);padding-top:12px}
+.loginform{padding:28px}
+
+/* أرصدة الموظف */
+.balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.balance{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);animation:rise .55s both}
+.balance::after{content:"";position:absolute;inset-inline-end:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--glow,var(--accent));opacity:.09}
+.balance.cas{--glow:var(--casual)}
+.ringwrap{position:relative;width:100px;height:100px;flex:none}
+.ring{width:100px;height:100px;transform:rotate(-90deg)}
+.track{fill:none;stroke:var(--line);stroke-width:10}
+.arc{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.arc.a{stroke:var(--accent)}.arc.c{stroke:var(--casual)}
+.rnum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.rnum strong{font:700 28px/1 var(--font-head);font-variant-numeric:tabular-nums}
+.rnum span{font-size:11px;color:var(--muted)}
+.blabel{font:600 15px var(--font-head)}
+.used{display:inline-block;margin-top:6px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+
+/* طلب جديد */
+.daystrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 0}
+.daystrip:empty{display:none}
+.d{width:18px;height:18px;border-radius:6px;background:var(--accent);display:block;animation:pop .35s both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.d.off{background:transparent;border:1.5px dashed var(--line)}
+.legend{font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend:empty{display:none}
+
+/* تذاكر الطلبات */
+.request{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:var(--surface2);border-inline-start:5px solid var(--st,var(--line))}
+.request.s-Pending{--st:var(--c-pend)}.request.s-Approved{--st:var(--c-ok)}.request.s-Rejected{--st:var(--c-bad)}
+.dayblock{min-width:66px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:center;padding:9px 6px;align-self:start}
+.dayblock b{display:block;font:700 26px/1.1 var(--font-head);font-variant-numeric:tabular-nums}
+.dayblock span{font-size:11px;color:var(--muted)}
+.requesthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.request p{margin:7px 0 0;font-size:13px}
+.reqact{align-self:center}
+.pill{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.pending{background:var(--pend-bg);color:var(--pend-fg)}.approved{background:var(--ok-bg);color:var(--ok-fg)}.rejected{background:var(--bad-bg);color:var(--bad-fg)}
+
+/* المدير: إحصاءات */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);animation:rise .55s both}
+.stat::before{content:"";position:absolute;inset-inline:0;bottom:0;height:4px;background:var(--sc,var(--accent))}
+.stat b{display:block;font:700 32px/1.2 var(--font-head);font-variant-numeric:tabular-nums;color:var(--sc,var(--ink))}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.sp{--sc:var(--c-pend)}.stat.sa{--sc:var(--c-ok)}.stat.sr{--sc:var(--c-bad)}.stat.sd{--sc:var(--casual)}
+
+/* المدير: الرسوم */
+.charts{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;margin-bottom:0}
+.charts>.card{margin-bottom:16px}
+.donutbox{display:flex;flex-direction:column;align-items:center;gap:14px}
+.donut{width:190px;height:190px;position:relative}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:16}
+.donut .seg{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
+.dcenter{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dcenter b{font:700 34px/1 var(--font-head)}
+.dcenter span{font-size:12px;color:var(--muted)}
+.dleg{display:grid;gap:8px;width:100%}
+.dleg div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:7px 12px;border-radius:12px;background:var(--surface2)}
+.dleg i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-inline-end:8px;background:var(--lc)}
+.dleg b{font-variant-numeric:tabular-nums}
+
+.barhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.keys{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.bars{display:grid;gap:11px;max-height:430px;overflow:auto;padding-inline-end:4px}
+.brow{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px;align-items:center}
+.bname{font-size:13px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.btrack{display:flex;height:30px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+.seg{height:100%;width:0;display:flex;align-items:center;justify-content:center;font:600 12.5px var(--font-head);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.seg.ann{background:linear-gradient(135deg,#7da7f2,#a9c6f7);color:#16346b}
+.seg.cas{background:linear-gradient(135deg,#6fd0a0,#9fe3c1);color:#0f4a2c;box-shadow:inset 2px 0 0 var(--surface)}
+.seg.ann+.seg.cas{box-shadow:inset 2px 0 0 var(--surface)}
+
+/* الجدول الزمني (Gantt) */
+.gnav{display:flex;align-items:center;gap:8px}
+.gnav b{font:600 15px var(--font-head);min-width:130px;text-align:center}
+.gnav button{padding:8px 12px}
+.gantt{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.ginner{min-width:900px}
+.grow{display:grid;grid-template-columns:190px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.grow:last-child{border-bottom:0}
+.glabel{padding:8px 12px;font-size:12.5px;font-weight:600;line-height:1.35;background:var(--surface);border-inline-end:1px solid var(--line);display:flex;align-items:center;white-space:normal;overflow-wrap:anywhere}
+.ghead .glabel{color:var(--muted);font-weight:500}
+.gdays,.gtrack{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.gdays span{text-align:center;font-size:10.5px;padding:6px 0;color:var(--muted);border-inline-start:1px solid var(--line);font-variant-numeric:tabular-nums}
+.gdays span.wk{opacity:.5}
+.gdays span.td{background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:6px}
+.gtrack{position:relative;min-height:38px}
+.gc{grid-row:1;border-inline-start:1px solid var(--line)}
+.gc.wk{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 5px)}
+.gc.td{background:var(--accent-soft)}
+.gbar{grid-row:1;margin:6px 1px;border-radius:9px;z-index:1;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;white-space:nowrap;padding:0 6px;cursor:default;box-shadow:0 4px 10px -5px rgba(0,0,0,.4)}
+.gbar.Approved{background:linear-gradient(135deg,var(--c-ok),#15803d)}
+.gbar.Pending{background:repeating-linear-gradient(45deg,var(--c-pend) 0 8px,#d98a06 8px 16px);cursor:pointer;color:#2a1700}
+.gbar.Pending:hover{filter:brightness(1.08)}
+.gempty{padding:26px;text-align:center;color:var(--muted);font-size:13px}
+.glegend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.glegend i{display:inline-block;width:14px;height:10px;border-radius:4px;margin-inline-end:6px;vertical-align:middle}
+
+/* قائمة الطلبات للمدير */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--surface2);border:1px solid var(--line);color:var(--muted);padding:7px 14px;border-radius:999px;font-size:13px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mreq{grid-template-columns:auto minmax(0,1fr) auto}
+.who{font-weight:700}
+.minibal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.minibal span{font-size:11.5px;padding:2px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.minibal b{color:var(--ink)}
+
+.modalback{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px;z-index:50}
+.modal{background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:22px;border-radius:20px;width:min(480px,100%);animation:rise .3s both}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 0 30px}
+
+/* HR */
+.hrtools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+table.hrt{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.hrt th{background:var(--surface);color:var(--muted);font-weight:600;text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0}
+.hrt td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.hrt tr:last-child td{border-bottom:0}
+.pill.ann{background:#dbe7fd;color:#16346b}.pill.cas{background:#d6f3e3;color:#0f4a2c}
+@media(max-width:820px){.hrtools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){
+  .charts{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #login{grid-template-columns:1fr}
+  .calpage{border-inline-end:0;border-bottom:2px dashed var(--line)}
+  .num{font-size:56px;margin:14px 0 2px}.hint{display:none}
+  .grid,.balances{grid-template-columns:1fr}
+  .wrap{margin:18px auto}.card{padding:16px}.loginform{padding:18px}
+  .wd{min-width:38px;font-size:10px;padding:4px 3px}.wd b{font-size:13px}
+  #week{gap:3px}
+  .stat b{font-size:26px}
+  .request,.mreq{grid-template-columns:auto minmax(0,1fr)}
+  .reqact{grid-column:1/-1}
+  .brow{grid-template-columns:120px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* الإضافي */
+.chk{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px;margin:8px 0 4px}
+.chk input{width:20px;height:20px;padding:0;accent-color:var(--accent);flex:none}
+.modtabs{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:16px}
+.modtabs button{background:transparent;color:var(--muted);padding:9px 22px;border-radius:10px}
+.modtabs button.active{background:var(--warm);color:#2a1700;box-shadow:0 6px 14px -8px var(--warm)}
+.otgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.otgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.otcalc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:14px;margin:4px 0 6px}
+.otcalc b,.ottotal b{font:700 22px var(--font-head);font-variant-numeric:tabular-nums}
+.ottotal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:14px;background:var(--accent-soft);color:var(--ink);font-weight:600;margin-top:14px}
+.oth{width:96px;padding:7px 9px}
+.otcard{margin:14px 0}
+tr.rm td{opacity:.4;text-decoration:line-through}
+tr.rm input{pointer-events:none}
+.otmsg:empty{display:none}
+.otmsg{margin-top:10px}
+@media(max-width:700px){.otgrid,.otgrid.two{grid-template-columns:1fr}}
+header{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+footer{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+</style></head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9 15 2 2 4-4"/></svg></div>
+    <div><h1>نظام إدارة الإجازات</h1><p>بوابة الموظفين ومراجعة طلبات الإجازة</p></div>
+  </div>
+  <div class="hright">
+    <div id="week" aria-label="أيام هذا الأسبوع"></div>
+    <div id="who"></div>
+    <button class="iconbtn" onclick="toggleTheme()" aria-label="تبديل المظهر بين الفاتح والداكن" title="تبديل المظهر">
+      <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+<div class="wrap">
+<div class="top"><div><strong id="pageTitle">دخول الموظف</strong><div class="muted">قدّم طلبك وتابع قرار المدير</div></div><div class="tabs"><button class="tab active" id="empTab" onclick="showLogin('employee')">الموظف</button><button class="tab" id="mgrTab" onclick="showLogin('manager')">المدير</button><button class="tab" id="hrTab" onclick="showLogin('hr')">HR</button></div></div>
+<section id="login" class="card">
+  <div class="calpage" aria-hidden="true"><div class="mon" id="calMon"></div><div class="num" id="calNum"></div><div class="dow" id="calDow"></div><div class="hint">أسبوع العمل من الأحد إلى الخميس</div></div>
+  <div class="loginform">
+    <h2 id="loginTitle">تسجيل دخول الموظف</h2><div class="notice">أدخل كود الموظف المسجل في ملف الأرصدة.</div>
+    <div id="employeeLogin"><div class="field"><label for="empCode">كود الموظف</label><input id="empCode" inputmode="numeric" placeholder="أدخل كود الموظف"></div></div>
+    <div id="managerLogin" class="hidden"><div class="field"><label for="managerPassword">كلمة مرور المدير</label><input id="managerPassword" type="password" placeholder="أدخل كلمة المرور"></div></div>
+    <div id="hrLogin" class="hidden"><div class="field"><label for="hrPassword">كلمة مرور الـ HR</label><input id="hrPassword" type="password" placeholder="أدخل كلمة المرور"></div></div>
+    <div class="actions"><button class="primary" id="loginBtn" onclick="login()">دخول</button></div><div id="loginMsg" class="muted" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section id="employeeView" class="hidden">
+<div class="top"><div><h2 id="employeeWelcome" style="margin:0"></h2><span class="muted">ملخص رصيد الإجازات</span></div><div class="actions" style="margin:0"><button class="secondary" onclick="refresh(true)">تحديث</button><button class="secondary" onclick="logout()">تسجيل الخروج</button></div></div>
+<div class="modtabs" id="empMods"><button class="active" onclick="otMod('emp','leave')">الإجازات</button><button onclick="otMod('emp','ot')">الإضافي</button></div>
+<div id="empLeave">
+<div class="balances">
+  <div class="balance"><div class="ringwrap"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc a" id="annualArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div class="rnum"><strong id="annualBal">0</strong><span>يوم</span></div></div><div><div class="blabel">المتبقي اعتيادي</div><div class="muted" id="annualTot"></div><span class="used" id="annualUsed"></span></div></div>
+  <div class="balance cas"><div class="ringwrap"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc c" id="casualArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div class="rnum"><strong id="casualBal">0</strong><span>يوم</span></div></div><div><div class="blabel">المتبقي عارضة</div><div class="muted" id="casualTot"></div><span class="used" id="casualUsed"></span></div></div>
+</div>
+<div class="card"><h2>طلب إجازة جديد</h2><div class="notice">يتم احتساب الأيام المبدئي من الأحد إلى الخميس، مع استبعاد الجمعة والسبت. راجع سياسة الإجازات قبل الاعتماد النهائي.</div>
+<div class="grid"><div class="field"><label for="fromDate">من تاريخ</label><input type="date" id="fromDate"></div><div class="field"><label for="toDate">إلى تاريخ</label><input type="date" id="toDate"></div></div>
+<div class="muted" id="dayCount">اختر تاريخ البداية والنهاية لاحتساب عدد أيام العمل.</div>
+<div class="daystrip" id="dayStrip" aria-hidden="true"></div><div class="legend" id="dayLegend"></div>
+<div class="field" style="margin-top:12px"><label for="empNote">ملاحظات (اختياري)</label><textarea id="empNote" rows="2" placeholder="سبب أو تفاصيل إضافية"></textarea></div>
+<div class="actions"><button class="primary" id="submitBtn" onclick="submitRequest()">إرسال الطلب</button></div><div id="requestMsg"></div></div>
+<div class="card"><h2>طلباتي ورد المدير</h2><div id="myRequests"></div></div>
+</div>
+<div id="empOT" class="hidden">
+<div class="stats" id="otEmpStats"></div>
+<div class="card"><h2>تسجيل إضافي</h2>
+  <div class="otgrid two">
+    <div class="field"><label for="otDept">الإدارة</label><input id="otDept" value="المكتب الفني" placeholder="اكتب الإدارة"></div>
+    <div class="field"><label for="otJob">الوظيفة</label><input id="otJob" placeholder="اكتب الوظيفة"></div>
+  </div>
+  <div class="otgrid">
+    <div class="field"><label for="otDate">التاريخ</label><input type="date" id="otDate"></div>
+    <div class="field"><label for="otFrom">الساعة من</label><input type="time" id="otFrom"></div>
+    <div class="field"><label for="otTo">الساعة إلى</label><input type="time" id="otTo"></div>
+  </div>
+  <label class="chk" for="otMeal"><input type="checkbox" id="otMeal"> بدل وجبة لهذا اليوم</label>
+  <div class="otcalc"><span>عدد الساعات (الساعة إلى − الساعة من)</span><b id="otRowHours">0</b></div>
+  <div class="actions"><button class="secondary" onclick="otAddDay()">+ إضافة اليوم للقائمة</button></div>
+  <div id="otDraftBox"></div>
+  <div class="ottotal"><span>إجمالي عدد الساعات</span><b id="otDraftTotal">0</b></div>
+  <div class="actions"><button class="primary" id="otSubmitBtn" onclick="otSubmit()">إرسال الإضافي</button></div>
+  <div id="otMsg"></div>
+</div>
+<div class="card"><h2>إضافيّاتي</h2><div id="otMine"></div></div>
+</div>
+
+</section>
+
+<section id="managerView" class="hidden">
+<div class="top"><div><h2 style="margin:0">لوحة المدير</h2><span class="muted">نظرة عامة على الطلبات والأرصدة</span></div><div class="actions" style="margin:0"><button class="secondary" onclick="refresh(true)">تحديث</button><button class="secondary" onclick="logout()">تسجيل الخروج</button></div></div>
+<div class="modtabs" id="mgrMods"><button class="active" onclick="otMod('mgr','leave')">الإجازات</button><button onclick="otMod('mgr','ot')">الإضافي</button></div>
+<div id="mgrLeave">
+<div class="stats" id="mgrStats"></div>
+
+<div class="charts">
+  <div class="card"><h3>توزيع الطلبات</h3><div class="muted" style="margin-bottom:14px">حسب حالة القرار</div><div class="donutbox" id="donutBox"></div></div>
+  <div class="card">
+    <div class="barhead"><div><h3>أرصدة الموظفين المتبقية</h3><div class="muted">الأقل رصيدًا أولًا، والجزء الفارغ من الشريط هو الأيام المستخدمة</div></div><div class="keys"><span><i style="background:#7da7f2"></i>اعتيادي</span><span><i style="background:#6fd0a0"></i>عارضة</span></div></div>
+    <div class="bars" id="balBars"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="barhead"><div><h3>الجدول الزمني للإجازات</h3><div class="muted">اضغط على الشريط الأصفر لمراجعة الطلب</div></div>
+    <div class="gnav"><button class="secondary" onclick="gShift(-1)" aria-label="الشهر السابق">&rarr;</button><b id="gTitle"></b><button class="secondary" onclick="gShift(1)" aria-label="الشهر التالي">&larr;</button></div></div>
+  <div class="gantt"><div class="ginner" id="gantt"></div></div>
+  <div class="glegend"><span><i style="background:var(--c-ok)"></i>مقبولة</span><span><i style="background:var(--c-pend)"></i>قيد المراجعة</span><span><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px);border:1px solid var(--line)"></i>جمعة وسبت</span></div>
+</div>
+
+<div class="card">
+  <div class="barhead"><div><h3>طلبات الإجازة</h3><div class="muted">تظهر الأرصدة الحالية لكل موظف</div></div>
+    <div class="chips" id="chips"></div></div>
+  <div id="managerList"></div>
+</div>
+</div>
+<div id="mgrOT" class="hidden">
+<div class="stats" id="otMgrStats"></div>
+<div class="card"><div class="otgrid two">
+  <div><label for="otMgrName">بحث بالاسم أو الكود</label><input id="otMgrName" placeholder="اسم أو كود" oninput="otMgrFilter()"></div>
+  <div><label for="otMgrDept">القسم / الإدارة</label><select id="otMgrDept" onchange="otMgrFilter()"><option value="">كل الأقسام</option></select></div>
+</div></div>
+<div class="card"><h3>طلبات الإضافي قيد المراجعة</h3><div class="muted">عدّل عدد الساعات أو احذف الأيام ثم اضغط موافق</div><div id="otMgrPending"></div></div>
+<div class="card"><h3>إضافي تمت مراجعته</h3><div id="otMgrDone" style="margin-top:12px"></div></div>
+</div>
+
+</section>
+</div>
+
+<section id="hrView" class="hidden">
+<div class="top"><div><h2 style="margin:0">شاشة الـ HR</h2><span class="muted">الإجازات بعد مراجعة المدير ونوعها (اعتيادي / عارضة)</span></div><div class="actions" style="margin:0"><button class="secondary" onclick="exportHr()">تصدير CSV</button><button class="secondary" onclick="refresh(true)">تحديث</button><button class="secondary" onclick="logout()">تسجيل الخروج</button></div></div>
+<div class="modtabs" id="hrMods"><button class="active" onclick="otMod('hr','leave')">الإجازات</button><button onclick="otMod('hr','ot')">الإضافي</button></div>
+<div id="hrLeave">
+<div class="stats" id="hrStats"></div>
+<div class="card">
+  <div class="hrtools">
+    <div><label for="hrSearch">بحث بالاسم أو الكود</label><input id="hrSearch" placeholder="اسم أو كود" oninput="renderHr()"></div>
+    <div><label for="hrStatus">القرار</label><select id="hrStatus" onchange="renderHr()"><option value="Approved">مقبولة</option><option value="Rejected">مرفوضة</option><option value="all">الكل</option></select></div>
+    <div><label for="hrType">نوع الإجازة</label><select id="hrType" onchange="renderHr()"><option value="all">الكل</option><option value="Annual">اعتيادي</option><option value="Casual">عارضة</option></select></div>
+    <div><label for="hrMonth">الشهر</label><input type="month" id="hrMonth" onchange="renderHr()"></div>
+  </div>
+  <div class="tablewrap"><table class="hrt"><thead><tr><th>الموظف</th><th>من</th><th>إلى</th><th>الأيام</th><th>النوع</th><th>القرار</th><th>ملاحظة المدير</th><th>الرصيد المتبقي (اعتيادي / عارضة)</th></tr></thead><tbody id="hrBody"></tbody></table></div>
+</div>
+</div>
+<div id="hrOT" class="hidden">
+<div class="stats" id="otHrStats"></div>
+<div class="card">
+  <div class="barhead"><div><h3>الإضافي المعتمد</h3><div class="muted">الأيام والساعات التي وافق عليها المدير</div></div><button class="secondary" onclick="otExportHr()">تصدير CSV</button></div>
+  <div class="hrtools" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div><label for="otHrSearch">بحث بالاسم أو الكود</label><input id="otHrSearch" placeholder="اسم أو كود" oninput="renderOtHr()"></div>
+    <div><label for="otHrMonth">الشهر</label><input type="month" id="otHrMonth" onchange="renderOtHr()"></div>
+    <div><label for="otHrDept">القسم / الإدارة</label><select id="otHrDept" onchange="renderOtHr()"><option value="">كل الأقسام</option></select></div>
+  </div>
+  <h3 style="margin-top:6px">ملخص لكل موظف</h3>
+  <div class="tablewrap" style="margin-bottom:16px"><table class="hrt" style="min-width:420px"><thead><tr><th>الموظف</th><th>عدد الأيام</th><th>إجمالي الساعات المعتمدة</th><th>أيام بدل الوجبة</th></tr></thead><tbody id="otHrSum"></tbody></table></div>
+  <h3>تفاصيل الأيام</h3>
+  <div class="tablewrap"><table class="hrt"><thead><tr><th>الموظف</th><th>الوظيفة</th><th>الإدارة</th><th>التاريخ</th><th>من</th><th>إلى</th><th>الساعات المسجلة</th><th>الساعات المعتمدة</th><th>بدل وجبة</th></tr></thead><tbody id="otHrBody"></tbody></table></div>
+</div>
+</div>
+
+</section>
+
+<div id="decisionModal" class="modalback hidden"><div class="modal"><h2>الرد على طلب الإجازة</h2><div id="decisionInfo" class="muted"></div><div class="field" style="margin-top:15px"><label for="decision">قرار المدير</label><select id="decision"><option value="Approved">Approved - موافقة</option><option value="Rejected">Rejected - رفض</option></select></div><div class="field" id="typeField"><label for="leaveType">نوع الإجازة عند الموافقة</label><select id="leaveType"><option value="Annual">اعتيادي</option><option value="Casual">عارضة</option></select></div><div class="field"><label for="managerNote">ملاحظة المدير (اختياري)</label><textarea id="managerNote" rows="2"></textarea></div><div class="actions"><button class="primary" id="saveBtn" onclick="saveDecision()">حفظ القرار</button><button class="secondary" onclick="closeModal()">إلغاء</button></div><div id="decisionMsg"></div></div></div>
+<footer>الطلبات والأرصدة محفوظة في Google Sheets وتظهر للجميع مباشرة.</footer>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var NOW=new Date();
+var S={mode:'employee',view:'login',code:null,pass:null,emp:null,reqs:[],mgr:{employees:[],requests:[]},hr:{employees:[],requests:[]},sel:null,busy:false,filter:'all',gy:NOW.getFullYear(),gm:NOW.getMonth()};
+
+/* المظهر */
+function effTheme(){var t=document.documentElement.getAttribute('data-theme');if(t)return t;return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+function toggleTheme(){var n=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('leave_theme',n)}catch(e){}}
+
+/* الأسبوع الحالي وصفحة التقويم */
+var DAYS_SHORT=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+var DAYS_FULL=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function renderWeek(){
+  var now=new Date(),start=new Date(now);start.setDate(now.getDate()-now.getDay());
+  var h='';
+  for(var i=0;i<7;i++){
+    var d=new Date(start);d.setDate(start.getDate()+i);
+    var cls='wd'+(i>=5?' off':'')+(d.toDateString()===now.toDateString()?' today':'');
+    h+='<span class="'+cls+'">'+DAYS_SHORT[i]+'<b>'+d.getDate()+'</b></span>';
+  }
+  $('week').innerHTML=h;
+  $('calMon').textContent=MONTHS[now.getMonth()]+' '+now.getFullYear();
+  $('calNum').textContent=now.getDate();
+  $('calDow').textContent=DAYS_FULL[now.getDay()];
+}
+renderWeek();
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function call(fn){
+  var args=Array.prototype.slice.call(arguments,1);
+  var url=(window.APP_CONFIG||{}).API_URL;
+  if(!url||url.indexOf('PASTE_')===0)return Promise.reject(new Error('لم يتم ضبط رابط الخادم في ملف config.js'));
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(function(j){if(j&&j.__error)throw new Error(j.__error);return j});
+}
+var NET_ERR='تعذر الاتصال بالخادم. حاول مرة أخرى بعد لحظات.';
+function statusLabel(s){return s==='Pending'?'قيد المراجعة':s==='Approved'?'مقبول':'مرفوض'}
+function typeLabel(t){return t==='Annual'?'اعتيادي':'عارضة'}
+
+function showLogin(m){S.mode=m;$('employeeLogin').classList.toggle('hidden',m!=='employee');$('managerLogin').classList.toggle('hidden',m!=='manager');$('hrLogin').classList.toggle('hidden',m!=='hr');$('hrTab').classList.toggle('active',m==='hr');$('empTab').classList.toggle('active',m==='employee');$('mgrTab').classList.toggle('active',m==='manager');$('loginTitle').textContent=m==='employee'?'تسجيل دخول الموظف':m==='hr'?'تسجيل دخول الـ HR':'تسجيل دخول المدير';$('pageTitle').textContent=m==='employee'?'دخول الموظف':m==='hr'?'دخول الـ HR':'دخول المدير';$('loginMsg').textContent=''}
+
+async function login(){
+  var msg=$('loginMsg'),btn=$('loginBtn');
+  btn.disabled=true;msg.textContent='جارٍ التحقق…';
+  try{
+    if(S.mode==='hr'){
+      var hp=$('hrPassword').value;
+      var hres=await call('api_hr',hp);
+      if(!hres.ok){msg.textContent=hres.error;return}
+      S.pass=hp;S.hr={employees:hres.employees,requests:hres.requests};show('hr');
+    }else if(S.mode==='manager'){
+      var pass=$('managerPassword').value;
+      var res=await call('api_manager',pass);
+      if(!res.ok){msg.textContent=res.error;return}
+      S.pass=pass;S.mgr={employees:res.employees,requests:res.requests};show('manager');
+    }else{
+      var code=$('empCode').value.trim();
+      if(!code){msg.textContent='أدخل كود الموظف.';return}
+      var r=await call('api_employee',code);
+      if(!r.ok){msg.textContent=r.error;return}
+      S.code=code;S.emp=r.employee;S.reqs=r.requests;show('employee');
+    }
+    msg.textContent='';
+  }catch(e){msg.textContent=NET_ERR}
+  finally{btn.disabled=false}
+}
+function show(which){
+  S.view=which;
+  $('login').classList.add('hidden');
+  $('employeeView').classList.toggle('hidden',which!=='employee');
+  $('managerView').classList.toggle('hidden',which!=='manager');
+  $('hrView').classList.toggle('hidden',which!=='hr');
+  $('who').textContent=which==='manager'?'مدير النظام':which==='hr'?'الموارد البشرية':S.emp.name;
+  if(which==='employee')renderEmployee();else if(which==='hr')renderHr();else renderManager();
+}
+function logout(){
+  S.view='login';S.code=null;S.pass=null;S.emp=null;S.reqs=[];
+  $('who').textContent='';
+  $('employeeView').classList.add('hidden');$('managerView').classList.add('hidden');$('hrView').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('managerPassword').value='';$('hrPassword').value='';$('empCode').value='';
+  $('annualArc').removeAttribute('data-v');$('casualArc').removeAttribute('data-v');
+  showLogin('employee');
+}
+
+async function refresh(manual){
+  if(S.busy)return;
+  if(S.view==='employee'){
+    S.busy=true;
+    try{var r=await call('api_employee',S.code);if(r.ok){S.emp=r.employee;S.reqs=r.requests;renderEmployee()}}catch(e){}
+    S.busy=false;
+  }else if(S.view==='hr'){
+    S.busy=true;
+    try{var h=await call('api_hr',S.pass);if(h.ok){S.hr={employees:h.employees,requests:h.requests};renderHr()}}catch(e){}
+    S.busy=false;
+  }else if(S.view==='manager'){
+    if(!manual&&!$('decisionModal').classList.contains('hidden'))return;
+    S.busy=true;
+    try{var m=await call('api_manager',S.pass);if(m.ok){S.mgr={employees:m.employees,requests:m.requests};renderManager()}}catch(e){}
+    S.busy=false;
+  }
+}
+setInterval(function(){refresh(false)},60000);
+
+function workdays(a,b){if(!a||!b||b<a)return 0;var d=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00'),n=0;while(d<=end){var day=d.getDay();if(day!==5&&day!==6)n++;d.setDate(d.getDate()+1)}return n}
+function updateCount(){
+  var a=$('fromDate').value,b=$('toDate').value,ok=a&&b&&b>=a;
+  $('dayCount').textContent=ok?'عدد أيام العمل المحسوب: '+workdays(a,b)+' يوم':'اختر تاريخ البداية والنهاية لاحتساب عدد أيام العمل.';
+  var strip=$('dayStrip');
+  if(!ok){strip.innerHTML='';$('dayLegend').textContent='';return}
+  var d=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00'),h='',n=0;
+  while(d<=end&&n<62){var w=d.getDay();h+='<i class="d'+((w===5||w===6)?' off':'')+'" style="animation-delay:'+(n*15)+'ms"></i>';d.setDate(d.getDate()+1);n++}
+  strip.innerHTML=h;
+  $('dayLegend').textContent='المربعات الممتلئة أيام عمل تُخصم من الرصيد، والفارغة جمعة أو سبت.';
+}
+$('fromDate').addEventListener('change',function(){$('toDate').min=$('fromDate').value;updateCount()});
+$('toDate').addEventListener('change',updateCount);
+
+async function submitRequest(){
+  var msg=$('requestMsg'),a=$('fromDate').value,b=$('toDate').value,btn=$('submitBtn');
+  if(!a||!b||b<a){msg.className='notice error';msg.textContent='من فضلك اختر فترة إجازة صحيحة.';return}
+  btn.disabled=true;
+  try{
+    var r=await call('api_submit',S.code,a,b,$('empNote').value.trim());
+    if(!r.ok){msg.className='notice error';msg.textContent=r.error;return}
+    msg.className='notice ok';msg.textContent='تم إرسال الطلب للمدير بنجاح.';
+    $('empNote').value='';$('fromDate').value='';$('toDate').value='';updateCount();
+    S.busy=false;await refresh(true);
+  }catch(e){msg.className='notice error';msg.textContent=NET_ERR}
+  finally{btn.disabled=false}
+}
+
+/* ---------- الموظف ---------- */
+var CIRC=2*Math.PI*52;
+function setRing(key,rem,tot){
+  rem=Number(rem)||0;tot=Number(tot)>0?Number(tot):Math.max(rem,1);
+  $(key+'Bal').textContent=rem;
+  $(key+'Tot').textContent='من '+tot+' يوم';
+  $(key+'Used').textContent='استُخدم '+Math.max(0,tot-rem)+' يوم';
+  var arc=$(key+'Arc'),target=CIRC*(1-Math.min(1,rem/tot));
+  if(arc.getAttribute('data-v')===null){arc.style.strokeDashoffset=CIRC;arc.getBoundingClientRect()}
+  arc.setAttribute('data-v',target);
+  arc.style.strokeDashoffset=target;
+}
+
+function renderEmployee(){
+  var e=S.emp;if(!e)return;
+  $('employeeWelcome').textContent='مرحبًا، '+e.name;
+  setRing('annual',e.annualRemaining,e.annualTotal);
+  setRing('casual',e.casualRemaining,e.casualTotal);
+  var rs=S.reqs;
+  $('myRequests').innerHTML=rs.length?rs.map(function(r){
+    return '<div class="request s-'+esc(r.status)+'" style="grid-template-columns:auto minmax(0,1fr)"><div class="dayblock"><b>'+esc(r.days)+'</b><span>يوم عمل</span></div><div><div class="requesthead"><strong>'+esc(r.fromDate)+' إلى '+esc(r.toDate)+'</strong><span class="pill '+r.status.toLowerCase()+'">'+statusLabel(r.status)+'</span></div><p class="muted">تاريخ تقديم الطلب: '+esc(r.requestDate)+'</p>'+(r.status==='Approved'?'<p>نوع الإجازة: <b>'+typeLabel(r.leaveType)+'</b></p>':'')+(r.managerNote?'<p>رد المدير: '+esc(r.managerNote)+'</p>':'')+(r.status==='Rejected'?'<p>لم يتم خصم أي رصيد.</p>':'')+'</div></div>';
+  }).join(''):'<p class="muted">لا توجد طلبات حتى الآن.</p>';
+}
+
+/* ---------- HR ---------- */
+function hrFiltered(){
+  var q=$('hrSearch').value.trim().toLowerCase(),st=$('hrStatus').value,ty=$('hrType').value,mo=$('hrMonth').value;
+  return S.hr.requests.filter(function(r){
+    if(st!=='all'&&r.status!==st)return false;
+    if(ty!=='all'&&r.leaveType!==ty)return false;
+    if(mo&&!(r.fromDate.slice(0,7)<=mo&&r.toDate.slice(0,7)>=mo))return false;
+    if(q&&(r.employeeName||'').toLowerCase().indexOf(q)<0&&String(r.employeeCode).indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderHr(){
+  var all=S.hr.requests,an=0,ca=0,ap=0;
+  all.forEach(function(r){if(r.status==='Approved'){ap++;if(r.leaveType==='Annual')an+=Number(r.days)||0;else if(r.leaveType==='Casual')ca+=Number(r.days)||0}});
+  $('hrStats').innerHTML=
+    '<div class="stat sa"><b>'+ap+'</b><span>إجازات مقبولة</span></div>'+
+    '<div class="stat sr"><b>'+(all.length-ap)+'</b><span>إجازات مرفوضة</span></div>'+
+    '<div class="stat sd"><b>'+an+'</b><span>أيام اعتيادي</span></div>'+
+    '<div class="stat sp"><b>'+ca+'</b><span>أيام عارضة</span></div>';
+  var emps={};S.hr.employees.forEach(function(e){emps[e.code]=e});
+  var rs=hrFiltered();
+  $('hrBody').innerHTML=rs.length?rs.map(function(r){
+    var e=emps[r.employeeCode];
+    var tp=r.status==='Approved'&&r.leaveType?'<span class="pill '+(r.leaveType==='Annual'?'ann':'cas')+'">'+typeLabel(r.leaveType)+'</span>':'—';
+    return '<tr><td><b>'+esc(r.employeeName)+'</b><div class="muted">كود '+esc(r.employeeCode)+'</div></td><td>'+esc(r.fromDate)+'</td><td>'+esc(r.toDate)+'</td><td>'+esc(r.days)+'</td><td>'+tp+'</td><td><span class="pill '+r.status.toLowerCase()+'">'+statusLabel(r.status)+'</span></td><td>'+esc(r.managerNote||'—')+'</td><td>'+(e?e.annualRemaining+' / '+e.casualRemaining:'-')+'</td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted" style="text-align:center;padding:22px">لا توجد نتائج.</td></tr>';
+}
+function exportHr(){
+  var rows=hrFiltered(),L=['الكود','الاسم','من','إلى','الأيام','النوع','القرار','ملاحظة المدير'];
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var csv=[L.map(q).join(',')].concat(rows.map(function(r){
+    return [r.employeeCode,r.employeeName,r.fromDate,r.toDate,r.days,r.status==='Approved'?typeLabel(r.leaveType):'',statusLabel(r.status),r.managerNote].map(q).join(',');
+  })).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='leaves-hr.csv';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- المدير ---------- */
+function utc(s){var p=String(s).split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function pad(n){return n<10?'0'+n:''+n}
+
+function renderManager(){
+  var reqs=S.mgr.requests,emps=S.mgr.employees;
+  var c={Pending:0,Approved:0,Rejected:0},apDays=0;
+  reqs.forEach(function(r){if(c[r.status]!==undefined)c[r.status]++;if(r.status==='Approved')apDays+=Number(r.days)||0});
+  $('mgrStats').innerHTML=
+    '<div class="stat sp"><b>'+c.Pending+'</b><span>قيد المراجعة</span></div>'+
+    '<div class="stat sa"><b>'+c.Approved+'</b><span>مقبولة</span></div>'+
+    '<div class="stat sr"><b>'+c.Rejected+'</b><span>مرفوضة</span></div>'+
+    '<div class="stat sd"><b>'+apDays+'</b><span>إجمالي أيام الإجازات المقبولة</span></div>';
+  renderDonut(c);
+  renderBars(emps);
+  renderGantt();
+  renderChips(c);
+  renderList();
+}
+
+function renderDonut(c){
+  var tot=c.Pending+c.Approved+c.Rejected,R=70,C=2*Math.PI*R,acc=0;
+  var segs=[['Approved','var(--c-ok)','مقبولة'],['Pending','var(--c-pend)','قيد المراجعة'],['Rejected','var(--c-bad)','مرفوضة']];
+  var svg='<svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="'+R+'" stroke="var(--surface2)"/>';
+  if(tot){segs.forEach(function(s){
+    var len=C*c[s[0]]/tot;
+    if(len>0){svg+='<circle class="seg" cx="90" cy="90" r="'+R+'" stroke="'+s[1]+'" stroke-dasharray="'+Math.max(0,len-2).toFixed(2)+' '+(C-Math.max(0,len-2)).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" stroke-linecap="round"/>'}
+    acc+=len;
+  })}
+  svg+='</svg>';
+  var leg='<div class="dleg">'+segs.map(function(s){
+    var pc=tot?Math.round(c[s[0]]*100/tot):0;
+    return '<div><span><i style="--lc:'+s[1]+'"></i>'+s[2]+'</span><b>'+c[s[0]]+' <span class="muted">('+pc+'%)</span></b></div>';
+  }).join('')+'</div>';
+  $('donutBox').innerHTML='<div class="donut">'+svg+'<div class="dcenter"><b>'+tot+'</b><span>إجمالي الطلبات</span></div></div>'+leg;
+}
+
+function renderBars(emps){
+  if(!emps.length){$('balBars').innerHTML='<p class="muted">لا توجد بيانات موظفين.</p>';return}
+  function tot(e){return Math.max(1,(Number(e.annualTotal)||0)+(Number(e.casualTotal)||0))}
+  var list=emps.slice().sort(function(x,y){
+    return (x.annualRemaining+x.casualRemaining)/tot(x)-(y.annualRemaining+y.casualRemaining)/tot(y);
+  });
+  $('balBars').innerHTML=list.map(function(e){
+    var t=tot(e),an=Math.max(0,Number(e.annualRemaining)||0),ca=Math.max(0,Number(e.casualRemaining)||0);
+    var wa=Math.min(100,an/t*100),wc=Math.min(100-wa,ca/t*100);
+    var tip='اعتيادي '+an+' من '+e.annualTotal+' — عارضة '+ca+' من '+e.casualTotal;
+    return '<div class="brow"><div class="bname" title="'+esc(e.name)+'">'+esc(e.name)+'</div>'+
+      '<div class="btrack" title="'+esc(tip)+'">'+
+      '<div class="seg ann" data-w="'+wa.toFixed(1)+'">'+(an>0?an:'')+'</div>'+
+      '<div class="seg cas" data-w="'+wc.toFixed(1)+'">'+(ca>0?ca:'')+'</div>'+
+      '</div></div>';
+  }).join('');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    var f=document.querySelectorAll('#balBars .seg');
+    for(var i=0;i<f.length;i++)f[i].style.width=f[i].getAttribute('data-w')+'%';
+  })});
+}
+
+function gShift(n){
+  S.gm+=n;
+  if(S.gm<0){S.gm=11;S.gy--}
+  if(S.gm>11){S.gm=0;S.gy++}
+  renderGantt();
+}
+function renderGantt(){
+  var y=S.gy,m=S.gm,n=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  $('gTitle').textContent=MONTHS[m]+' '+y;
+  var ms=Date.UTC(y,m,1),me=Date.UTC(y,m,n),DAY=86400000;
+  var today=Date.UTC(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+  var byEmp={},order=[];
+  S.mgr.requests.forEach(function(r){
+    if(r.status==='Rejected')return;
+    var a=utc(r.fromDate),b=utc(r.toDate);
+    if(b<ms||a>me)return;
+    if(!byEmp[r.employeeCode]){byEmp[r.employeeCode]={name:r.employeeName,items:[]};order.push(r.employeeCode)}
+    byEmp[r.employeeCode].items.push({r:r,a:Math.max(a,ms),b:Math.min(b,me)});
+  });
+  var head='<div class="grow ghead"><div class="glabel">الموظف</div><div class="gdays" style="--n:'+n+'">';
+  var cells='';
+  for(var d=1;d<=n;d++){
+    var t=Date.UTC(y,m,d),w=new Date(t).getUTCDay(),wk=(w===5||w===6),td=(t===today);
+    head+='<span class="'+(wk?'wk ':'')+(td?'td':'')+'">'+d+'</span>';
+    cells+='<i class="gc'+(wk?' wk':'')+(td?' td':'')+'" style="grid-column:'+d+'"></i>';
+  }
+  head+='</div></div>';
+  if(!order.length){$('gantt').innerHTML=head+'<div class="gempty">لا توجد إجازات في هذا الشهر.</div>';return}
+  var rows=order.map(function(code){
+    var e=byEmp[code];
+    var bars=e.items.map(function(it){
+      var s=Math.round((it.a-ms)/DAY)+1,f=Math.round((it.b-ms)/DAY)+1;
+      var tip=esc(e.name)+' — '+esc(it.r.fromDate)+' إلى '+esc(it.r.toDate)+' — '+esc(statusLabel(it.r.status));
+      var click=it.r.status==='Pending'?' onclick="openDecision(this.dataset.id)"':'';
+      return '<div class="gbar '+esc(it.r.status)+'" style="grid-column:'+s+' / '+(f+1)+'" data-id="'+esc(it.r.id)+'" title="'+tip+'"'+click+'>'+esc(it.r.days)+' يوم</div>';
+    }).join('');
+    return '<div class="grow"><div class="glabel" title="'+esc(e.name)+'">'+esc(e.name)+'</div><div class="gtrack" style="--n:'+n+'">'+cells+bars+'</div></div>';
+  }).join('');
+  $('gantt').innerHTML=head+rows;
+}
+
+function renderChips(c){
+  var tot=c.Pending+c.Approved+c.Rejected;
+  var defs=[['all','الكل',tot],['Pending','قيد المراجعة',c.Pending],['Approved','مقبولة',c.Approved],['Rejected','مرفوضة',c.Rejected]];
+  $('chips').innerHTML=defs.map(function(d){
+    return '<button class="chip'+(S.filter===d[0]?' on':'')+'" data-f="'+d[0]+'" onclick="setFilter(this.dataset.f)">'+d[1]+' ('+d[2]+')</button>';
+  }).join('');
+}
+function setFilter(f){S.filter=f;renderManager()}
+
+function renderList(){
+  var emps={};S.mgr.employees.forEach(function(e){emps[e.code]=e});
+  var rs=S.mgr.requests.filter(function(r){return S.filter==='all'||r.status===S.filter});
+  $('managerList').innerHTML=rs.length?rs.map(function(r){
+    var e=emps[r.employeeCode];
+    var act=r.status==='Pending'?'<button class="primary" data-id="'+esc(r.id)+'" onclick="openDecision(this.dataset.id)">مراجعة</button>':(r.leaveType?'<span class="pill approved">'+typeLabel(r.leaveType)+'</span>':'');
+    return '<div class="request mreq s-'+esc(r.status)+'"><div class="dayblock"><b>'+esc(r.days)+'</b><span>يوم عمل</span></div>'+
+      '<div><div class="requesthead"><span><span class="who">'+esc(r.employeeName)+'</span> <span class="muted">(كود '+esc(r.employeeCode)+')</span></span><span class="pill '+r.status.toLowerCase()+'">'+statusLabel(r.status)+'</span></div>'+
+      '<p>'+esc(r.fromDate)+' إلى '+esc(r.toDate)+' <span class="muted">— قُدّم في '+esc(r.requestDate)+'</span></p>'+
+      (r.note?'<p class="muted">ملاحظة الموظف: '+esc(r.note)+'</p>':'')+
+      (r.managerNote?'<p class="muted">رد المدير: '+esc(r.managerNote)+'</p>':'')+
+      '<div class="minibal"><span>اعتيادي متبقي: <b>'+(e?e.annualRemaining:'-')+'</b></span><span>عارضة متبقي: <b>'+(e?e.casualRemaining:'-')+'</b></span></div></div>'+
+      '<div class="reqact">'+act+'</div></div>';
+  }).join(''):'<p class="muted">لا توجد طلبات.</p>';
+}
+
+function openDecision(id){
+  var r=S.mgr.requests.filter(function(x){return x.id===id})[0];if(!r)return;
+  S.sel=id;
+  $('decisionInfo').textContent=r.employeeName+' ('+r.employeeCode+') — '+r.fromDate+' إلى '+r.toDate+' — '+r.days+' يوم عمل'+(r.note?' — ملاحظة الموظف: '+r.note:'');
+  $('decision').value='Approved';$('leaveType').value='Annual';$('managerNote').value='';
+  $('decisionMsg').textContent='';$('decisionMsg').className='';
+  $('typeField').classList.remove('hidden');
+  $('decision').onchange=function(){$('typeField').classList.toggle('hidden',$('decision').value!=='Approved')};
+  $('decisionModal').classList.remove('hidden');
+}
+function closeModal(){$('decisionModal').classList.add('hidden');S.sel=null}
+
+async function saveDecision(){
+  var msg=$('decisionMsg'),btn=$('saveBtn');
+  btn.disabled=true;
+  try{
+    var r=await call('api_decide',S.pass,S.sel,$('decision').value,$('leaveType').value,$('managerNote').value.trim());
+    if(!r.ok){msg.className='notice error';msg.textContent=r.error;return}
+    closeModal();S.busy=false;await refresh(true);
+  }catch(e){msg.className='notice error';msg.textContent=NET_ERR}
+  finally{btn.disabled=false}
+}
+
+/* ================= الإضافي ================= */
+var OT={emp:[],mgr:[],hr:[],draft:[],dirty:false,loading:false};
+var OT_DEPT='المكتب الفني';
+function nf(x){return Math.round((Number(x)||0)*100)/100}
+function otCalc(f,t){
+  if(!f||!t)return 0;
+  var a=f.split(':'),b=t.split(':');
+  var d=(+b[0]*60+(+b[1]))-(+a[0]*60+(+a[1]));
+  if(d<0)d+=1440;
+  return nf(d/60);
+}
+function otMod(v,m){
+  $(v+'Leave').classList.toggle('hidden',m!=='leave');
+  $({emp:'empOT',mgr:'mgrOT',hr:'hrOT'}[v]).classList.toggle('hidden',m!=='ot');
+  var b=$(v+'Mods').children;
+  b[0].classList.toggle('active',m==='leave');b[1].classList.toggle('active',m==='ot');
+}
+function otPrefix(){return S.view==='manager'?'mgr':S.view==='hr'?'hr':'emp'}
+
+/* ---------- الموظف: التسجيل ---------- */
+function otUpdateRow(){$('otRowHours').textContent=otCalc($('otFrom').value,$('otTo').value)}
+['otFrom','otTo'].forEach(function(id){$(id).addEventListener('input',otUpdateRow);$(id).addEventListener('change',otUpdateRow)});
+
+function otMsg(cls,text){var m=$('otMsg');m.className=text?('notice otmsg '+cls):'';m.textContent=text||''}
+function otAddDay(){
+  var d=$('otDate').value,f=$('otFrom').value,t=$('otTo').value,h=otCalc(f,t);
+  if(!d||!f||!t){otMsg('error','اختر التاريخ والساعة من والساعة إلى.');return}
+  if(h<=0){otMsg('error','عدد الساعات يجب أن يكون أكبر من صفر.');return}
+  if(OT.draft.some(function(x){return x.date===d})){otMsg('error','هذا التاريخ مضاف بالفعل في القائمة.');return}
+  OT.draft.push({date:d,from:f,to:t,hours:h,meal:$('otMeal').checked});
+  OT.draft.sort(function(a,b){return a.date<b.date?-1:1});
+  $('otFrom').value='';$('otTo').value='';$('otMeal').checked=false;otUpdateRow();otMsg('','');
+  renderDraft();
+}
+function otRemoveDraft(i){OT.draft.splice(i,1);renderDraft()}
+function renderDraft(){
+  var tot=0;OT.draft.forEach(function(x){tot+=x.hours});
+  $('otDraftTotal').textContent=nf(tot);
+  $('otDraftBox').innerHTML=OT.draft.length?
+    '<div class="tablewrap" style="margin-top:12px"><table class="hrt" style="min-width:420px"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>الساعات</th><th>بدل وجبة</th><th></th></tr></thead><tbody>'+
+    OT.draft.map(function(x,i){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.from)+'</td><td>'+esc(x.to)+'</td><td><b>'+x.hours+'</b></td><td>'+(x.meal?'✓':'—')+'</td><td><button class="secondary" onclick="otRemoveDraft('+i+')">حذف</button></td></tr>'}).join('')+
+    '</tbody></table></div>':'<p class="muted" style="margin-top:10px">لم تُضف أي أيام بعد.</p>';
+}
+async function otSubmit(){
+  var job=$('otJob').value.trim(),dept=$('otDept').value.trim(),btn=$('otSubmitBtn');
+  if(!dept){otMsg('error','اكتب الإدارة.');return}
+  if(!job){otMsg('error','اكتب الوظيفة.');return}
+  if(!OT.draft.length){otMsg('error','أضف يومًا واحدًا على الأقل للقائمة.');return}
+  btn.disabled=true;
+  try{
+    var r=await call('api_ot_submit',S.code,job,dept,OT.draft.map(function(x){return {date:x.date,from:x.from,to:x.to,meal:!!x.meal}}));
+    if(!r.ok){otMsg('error',r.error);return}
+    OT.draft=[];renderDraft();otMsg('ok','تم إرسال الإضافي للمدير بنجاح.');
+    await otLoad(true);
+  }catch(e){otMsg('error',NET_ERR+' — السبب: '+((e&&e.message)||e))}
+  finally{btn.disabled=false}
+}
+
+/* ---------- الموظف: إضافيّاتي ---------- */
+function renderOtEmp(){
+  var rs=OT.emp,ap=0,pe=0,ad=0,rj=0;
+  rs.forEach(function(r){
+    if(r.status==='Approved'){ap+=Number(r.approvedHours)||0;ad++}
+    else if(r.status==='Pending')pe+=Number(r.hours)||0;
+    else rj++;
+  });
+  $('otEmpStats').innerHTML=
+    '<div class="stat sa"><b>'+nf(ap)+'</b><span>ساعات وافق عليها المدير</span></div>'+
+    '<div class="stat sp"><b>'+nf(pe)+'</b><span>ساعات قيد المراجعة</span></div>'+
+    '<div class="stat sd"><b>'+ad+'</b><span>أيام معتمدة</span></div>'+
+    '<div class="stat sr"><b>'+rj+'</b><span>أيام محذوفة</span></div>';
+  $('otMine').innerHTML=rs.length?
+    '<div class="tablewrap"><table class="hrt" style="min-width:560px"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>الساعات المسجلة</th><th>الساعات المعتمدة</th><th>بدل وجبة</th><th>الحالة</th></tr></thead><tbody>'+
+    rs.map(function(r){
+      var ok=r.status==='Approved';
+      return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.from)+'</td><td>'+esc(r.to)+'</td><td>'+nf(r.hours)+'</td><td>'+(ok?'<b>'+nf(r.approvedHours)+'</b>':'—')+'</td><td>'+(r.meal?'✓':'—')+'</td><td><span class="pill '+r.status.toLowerCase()+'">'+(r.status==='Rejected'?'محذوف / مرفوض':statusLabel(r.status))+'</span></td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="muted">لا توجد إضافيات مسجلة حتى الآن.</p>';
+}
+
+/* ---------- المدير ---------- */
+function otGroup(rows){
+  var g={},order=[];
+  rows.forEach(function(r){if(!g[r.batch]){g[r.batch]={batch:r.batch,name:r.name,code:r.code,job:r.job,dept:r.dept,submittedAt:r.submittedAt,rows:[]};order.push(r.batch)}g[r.batch].rows.push(r)});
+  return order.map(function(b){return g[b]});
+}
+function renderOtMgr(){
+  var all=OT.mgr,pend=all.filter(function(r){return r.status==='Pending'}),done=all.filter(function(r){return r.status!=='Pending'});
+  var ap=0,ad=0;done.forEach(function(r){if(r.status==='Approved'){ap+=Number(r.approvedHours)||0;ad++}});
+  var groups=otGroup(pend);
+  $('otMgrStats').innerHTML=
+    '<div class="stat sp"><b>'+groups.length+'</b><span>طلبات قيد المراجعة</span></div>'+
+    '<div class="stat sd"><b>'+pend.length+'</b><span>أيام بانتظار القرار</span></div>'+
+    '<div class="stat sa"><b>'+nf(ap)+'</b><span>ساعات معتمدة</span></div>'+
+    '<div class="stat sr"><b>'+ad+'</b><span>أيام معتمدة</span></div>';
+  $('otMgrPending').innerHTML=groups.length?groups.map(function(g){
+    return '<div class="request otcard s-Pending" id="otb_'+esc(g.batch)+'" style="display:block" data-q="'+esc((g.name+' '+g.code).toLowerCase())+'" data-d="'+esc(g.dept)+'">'+
+      '<div class="requesthead"><span><span class="who">'+esc(g.name)+'</span> <span class="muted">(كود '+esc(g.code)+')</span></span><span class="muted">'+esc(g.dept)+' — '+esc(g.job)+' — قُدّم في '+esc(g.submittedAt)+'</span></div>'+
+      '<div class="tablewrap" style="margin-top:10px"><table class="hrt" style="min-width:520px"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المسجل</th><th>المعتمد</th><th>بدل وجبة</th><th></th></tr></thead><tbody>'+
+      g.rows.map(function(r){
+        return '<tr data-id="'+esc(r.id)+'"><td>'+esc(r.date)+'</td><td>'+esc(r.from)+'</td><td>'+esc(r.to)+'</td><td>'+nf(r.hours)+'</td>'+
+          '<td><input class="oth" type="number" min="0" max="24" step="0.25" value="'+nf(r.hours)+'" data-b="'+esc(g.batch)+'" oninput="otMgrInput(this.dataset.b)"></td><td>'+(r.meal?'✓':'—')+'</td>'+
+          '<td><button class="secondary" data-b="'+esc(g.batch)+'" onclick="otToggleRow(this)">حذف</button></td></tr>';
+      }).join('')+'</tbody></table></div>'+
+      '<div class="ottotal"><span>إجمالي الساعات المعتمدة</span><b id="otbt_'+esc(g.batch)+'">0</b></div>'+
+      '<div class="actions"><button class="primary" data-b="'+esc(g.batch)+'" onclick="otDecide(this.dataset.b,\'approve\')">موافق</button><button class="secondary" data-b="'+esc(g.batch)+'" onclick="otDecide(this.dataset.b,\'reject\')">رفض الطلب</button></div>'+
+      '<div id="otbm_'+esc(g.batch)+'" class="otmsg"></div></div>';
+  }).join(''):'<p class="muted" style="margin-top:12px">لا توجد طلبات إضافي بانتظار المراجعة.</p>';
+  groups.forEach(function(g){otMgrInput(g.batch)});
+  done.sort(function(a,b){return a.date<b.date?1:-1});
+  $('otMgrDone').innerHTML=done.length?
+    '<div class="tablewrap"><table class="hrt" style="min-width:640px"><thead><tr><th>الموظف</th><th>التاريخ</th><th>من</th><th>إلى</th><th>المسجل</th><th>المعتمد</th><th>بدل وجبة</th><th>الحالة</th></tr></thead><tbody>'+
+    done.map(function(r){
+      return '<tr data-q="'+esc((r.name+' '+r.code).toLowerCase())+'" data-d="'+esc(r.dept)+'"><td><b>'+esc(r.name)+'</b><div class="muted">كود '+esc(r.code)+'</div></td><td>'+esc(r.date)+'</td><td>'+esc(r.from)+'</td><td>'+esc(r.to)+'</td><td>'+nf(r.hours)+'</td><td>'+(r.status==='Approved'?'<b>'+nf(r.approvedHours)+'</b>':'—')+'</td><td>'+(r.meal?'✓':'—')+'</td><td><span class="pill '+r.status.toLowerCase()+'">'+(r.status==='Rejected'?'محذوف / مرفوض':statusLabel(r.status))+'</span></td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="muted">لا يوجد سجل بعد.</p>';
+  otFillDepts('otMgrDept',OT.mgr);otMgrFilter();
+}
+function otFillDepts(id,rows){
+  var el=$(id),cur=el.value,seen={},opts=['<option value="">كل الأقسام</option>'];
+  rows.forEach(function(r){var d=String(r.dept||'').trim();if(d&&!seen[d]){seen[d]=1;opts.push('<option value="'+esc(d)+'">'+esc(d)+'</option>')}});
+  el.innerHTML=opts.join('');
+  el.value=seen[cur]?cur:'';
+}
+function otMgrFilter(){
+  var q=$('otMgrName').value.trim().toLowerCase(),d=$('otMgrDept').value;
+  document.querySelectorAll('#otMgrPending .otcard, #otMgrDone tbody tr').forEach(function(el){
+    var ok=(!q||(el.dataset.q||'').indexOf(q)>=0)&&(!d||el.dataset.d===d);
+    el.classList.toggle('hidden',!ok);
+  });
+}
+function otMgrInput(b){
+  var box=$('otb_'+b);if(!box)return;
+  var t=0;
+  box.querySelectorAll('tbody tr').forEach(function(tr){
+    if(tr.classList.contains('rm'))return;
+    t+=Number(tr.querySelector('input').value)||0;
+  });
+  $('otbt_'+b).textContent=nf(t);
+  OT.dirty=true;
+}
+function otToggleRow(btn){
+  var tr=btn.closest('tr'),rm=tr.classList.toggle('rm');
+  btn.textContent=rm?'استرجاع':'حذف';
+  otMgrInput(btn.dataset.b);
+}
+async function otDecide(b,action){
+  var box=$('otb_'+b),msg=$('otbm_'+b),rows=[];
+  box.querySelectorAll('tbody tr').forEach(function(tr){
+    rows.push({id:tr.dataset.id,hours:Number(tr.querySelector('input').value)||0,removed:tr.classList.contains('rm')});
+  });
+  if(action==='approve'){
+    var kept=rows.filter(function(r){return !r.removed});
+    if(!kept.length){msg.className='notice error otmsg';msg.textContent='كل الأيام محذوفة. استخدم زر رفض الطلب.';return}
+    if(kept.some(function(r){return !(r.hours>0&&r.hours<=24)})){msg.className='notice error otmsg';msg.textContent='عدد الساعات المعتمدة يجب أن يكون بين 0 و 24.';return}
+  }
+  var btns=box.querySelectorAll('button');btns.forEach(function(x){x.disabled=true});
+  try{
+    var r=await call('api_ot_decide',S.pass,b,action,rows);
+    if(!r.ok){msg.className='notice error otmsg';msg.textContent=r.error;return}
+    OT.dirty=false;await otLoad(true);
+  }catch(e){msg.className='notice error otmsg';msg.textContent=NET_ERR}
+  finally{btns.forEach(function(x){x.disabled=false})}
+}
+
+/* ---------- HR ---------- */
+function otHrFiltered(){
+  var q=$('otHrSearch').value.trim().toLowerCase(),mo=$('otHrMonth').value,dp=$('otHrDept').value;
+  return OT.hr.filter(function(r){
+    if(mo&&String(r.date).slice(0,7)!==mo)return false;
+    if(dp&&r.dept!==dp)return false;
+    if(q&&(r.name||'').toLowerCase().indexOf(q)<0&&String(r.code).indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderOtHr(){
+  otFillDepts('otHrDept',OT.hr);
+  var rs=otHrFiltered(),tot=0,emps={},order=[];
+  rs.forEach(function(r){
+    var h=Number(r.approvedHours)||0;tot+=h;
+    if(!emps[r.code]){emps[r.code]={name:r.name,code:r.code,days:0,hours:0,meals:0};order.push(r.code)}
+    emps[r.code].days++;if(r.meal)emps[r.code].meals++;emps[r.code].hours+=h;
+  });
+  $('otHrStats').innerHTML=
+    '<div class="stat sa"><b>'+nf(tot)+'</b><span>إجمالي الساعات المعتمدة</span></div>'+
+    '<div class="stat sd"><b>'+rs.length+'</b><span>عدد الأيام</span></div>'+
+    '<div class="stat sp"><b>'+order.length+'</b><span>عدد الموظفين</span></div>'+
+    '<div class="stat sr"><b>'+(order.length?nf(tot/order.length):0)+'</b><span>متوسط الساعات لكل موظف</span></div>';
+  $('otHrSum').innerHTML=order.length?order.map(function(c){var e=emps[c];return '<tr><td><b>'+esc(e.name)+'</b><div class="muted">كود '+esc(e.code)+'</div></td><td>'+e.days+'</td><td><b>'+nf(e.hours)+'</b></td><td>'+e.meals+'</td></tr>'}).join(''):'<tr><td colspan="4" class="muted" style="text-align:center;padding:18px">لا توجد نتائج.</td></tr>';
+  $('otHrBody').innerHTML=rs.length?rs.map(function(r){
+    return '<tr><td><b>'+esc(r.name)+'</b><div class="muted">كود '+esc(r.code)+'</div></td><td>'+esc(r.job)+'</td><td>'+esc(r.dept)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.from)+'</td><td>'+esc(r.to)+'</td><td>'+nf(r.hours)+'</td><td><b>'+nf(r.approvedHours)+'</b></td><td>'+(r.meal?'✓':'—')+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted" style="text-align:center;padding:22px">لا توجد نتائج.</td></tr>';
+}
+function otExportHr(){
+  var rows=otHrFiltered(),L=['الكود','الاسم','الوظيفة','الإدارة','التاريخ','من','إلى','الساعات المسجلة','الساعات المعتمدة','بدل وجبة'];
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var csv=[L.map(q).join(',')].concat(rows.map(function(r){
+    return [r.code,r.name,r.job,r.dept,r.date,r.from,r.to,nf(r.hours),nf(r.approvedHours),r.meal?'نعم':'لا'].map(q).join(',');
+  })).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='overtime-hr.csv';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- التحميل والربط ---------- */
+async function otLoad(force){
+  if(OT.loading&&!force)return;
+  OT.loading=true;
+  try{
+    if(S.view==='employee'){
+      var r=await call('api_ot_employee',S.code);if(r.ok){OT.emp=r.rows;renderOtEmp()}
+    }else if(S.view==='manager'){
+      if(OT.dirty&&!force)return;
+      var m=await call('api_ot_manager',S.pass);if(m.ok){OT.mgr=m.rows;renderOtMgr()}
+    }else if(S.view==='hr'){
+      var h=await call('api_ot_hr',S.pass);if(h.ok){OT.hr=h.rows;renderOtHr()}
+    }
+  }catch(e){var t=(e&&e.message)||String(e);if(S.view==='employee')$('otMine').innerHTML='<div class="notice error">تعذر تحميل الإضافي — السبب: '+esc(t)+'</div>'}
+  OT.loading=false;
+}
+(function(){
+  var _show=show;
+  show=function(w){_show(w);otMod(otPrefix(),'leave');OT.dirty=false;if(w==='employee'){$('otDate').value='';renderDraft();otUpdateRow()}otLoad(true)};
+  var _logout=logout;
+  logout=function(){_logout();OT.draft=[];OT.emp=[];OT.mgr=[];OT.hr=[];OT.dirty=false;$('otJob').value='';$('otDept').value=OT_DEPT;otMsg('','')};
+  var _refresh=refresh;
+  refresh=async function(manual){await _refresh(manual);otLoad(!!manual)};
+})();
+renderDraft();
+
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+</script></body></html>
